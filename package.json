@@ -1,0 +1,64 @@
+{
+  "name": "@tools-garage/server",
+  "version": "0.1.1",
+  "description": "Zero-dependency Node.js backend SDK for Tools Garage: RS256 JWKS token verification, live entitlements, HMAC webhooks, dynamic key fulfillment, TG-managed license verification, and Seller Key Pool CI/CD.",
+  "license": "MIT",
+  "author": "Tools Garage",
+  "homepage": "https://toolsgarage.com/docs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mohamed-Rajab-2112/tools-garage-server.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Mohamed-Rajab-2112/tools-garage-server/issues"
+  },
+  "keywords": [
+    "tools-garage",
+    "oidc",
+    "jwks",
+    "jwt",
+    "webhooks",
+    "license-key",
+    "fulfillment",
+    "entitlements",
+    "nodejs"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18.17.0"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup",
+    "prepack": "npm run build",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "tsup": "^8.4.0",
+    "typescript": "^5.8.2"
+  }
+}
