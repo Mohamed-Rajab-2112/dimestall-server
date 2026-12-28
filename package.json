@@ -1,6 +1,6 @@
 {
   "name": "@tools-garage/server",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Zero-dependency Node.js backend SDK for Tools Garage: RS256 JWKS token verification, live entitlements, HMAC webhooks, dynamic key fulfillment, TG-managed license verification, and Seller Key Pool CI/CD.",
   "license": "MIT",
   "author": "Tools Garage",
