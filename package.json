@@ -1,19 +1,19 @@
 {
-  "name": "@tools-garage/server",
+  "name": "@dimestall/server",
   "version": "0.1.2",
-  "description": "Zero-dependency Node.js backend SDK for Tools Garage: RS256 JWKS token verification, live entitlements, HMAC webhooks, dynamic key fulfillment, TG-managed license verification, and Seller Key Pool CI/CD.",
+  "description": "Zero-dependency Node.js backend SDK for DimeStall: RS256 JWKS token verification, live entitlements, HMAC webhooks, dynamic key fulfillment, DS-managed license verification, and Seller Key Pool CI/CD.",
   "license": "MIT",
-  "author": "Tools Garage",
-  "homepage": "https://toolsgarage.com/docs",
+  "author": "DimeStall",
+  "homepage": "https://dimestall.com/docs",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Mohamed-Rajab-2112/tools-garage-server.git"
+    "url": "git+https://github.com/Mohamed-Rajab-2112/dimestall-server.git"
   },
   "bugs": {
-    "url": "https://github.com/Mohamed-Rajab-2112/tools-garage-server/issues"
+    "url": "https://github.com/Mohamed-Rajab-2112/dimestall-server/issues"
   },
   "keywords": [
-    "tools-garage",
+    "dimestall",
     "oidc",
     "jwks",
     "jwt",

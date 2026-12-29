@@ -1,20 +1,20 @@
-# @tools-garage/server
+# @dimestall/server
 
-Zero-dependency Node.js backend SDK for **Tools Garage**:
+Zero-dependency Node.js backend SDK for **DimeStall**:
 
-- **Sign in with Tools Garage (OIDC & Entitlements):** Offline RS256 JWT verification via cached JWKS (with automatic `kid` rotation refresh), live entitlement checks, OAuth code/refresh exchanges, and token revocation
-- **Managed License Keys:** Verify `TG-XXXX` license keys and activate device slots
-- **Seller Key Pool (CI/CD):** Upload pre-generated key batches, inspect stock counts, and export 48-hour refunded keys CSV using a Seller API Key (`tg_sk_...`)
-- **Dynamic Fulfillment Webhooks:** Timing-safe HMAC-SHA256 `X-ToolsGarage-Signature` verification with replay protection and discriminated-union TypeScript types for `purchase.provision_key`, `purchase.completed`, `purchase.refunded`, and `webhook.test`
+- **Sign in with DimeStall (OIDC & Entitlements):** Offline RS256 JWT verification via cached JWKS (with automatic `kid` rotation refresh), live entitlement checks, OAuth code/refresh exchanges, and token revocation
+- **Managed License Keys:** Verify `DS-XXXX` license keys and activate device slots
+- **Seller Key Pool (CI/CD):** Upload pre-generated key batches, inspect stock counts, and export 48-hour refunded keys CSV using a Seller API Key (`ds_sk_...`)
+- **Dynamic Fulfillment Webhooks:** Timing-safe HMAC-SHA256 `X-DimeStall-Signature` verification with replay protection and discriminated-union TypeScript types for `purchase.provision_key`, `purchase.completed`, `purchase.refunded`, and `webhook.test`
 
-> **Optional by design:** Every feature also works over plain HTTP from any language (Python, Go, Rust, PHP, .NET, etc.). Full integration docs: https://toolsgarage.com/docs.
+> **Optional by design:** Every feature also works over plain HTTP from any language (Python, Go, Rust, PHP, .NET, etc.). Full integration docs: https://dimestall.com/docs.
 >
-> **Want AI-assisted setup & local webhook testing?** Connect our optional, local, read-only MCP server (`npx -y @tools-garage/mcp`) in Cursor, Claude Code, VS Code, Windsurf, or Antigravity — it generates tailored server/webhook code for your review and can dry-run signed HMAC webhooks against `localhost`. See https://toolsgarage.com/docs#setup-mode.
+> **Want AI-assisted setup & local webhook testing?** Connect our optional, local, read-only MCP server (`npx -y @dimestall/mcp`) in Cursor, Claude Code, VS Code, Windsurf, or Antigravity — it generates tailored server/webhook code for your review and can dry-run signed HMAC webhooks against `localhost`. See https://dimestall.com/docs#setup-mode.
 
 ## Installation
 
 ```bash
-npm install @tools-garage/server
+npm install @dimestall/server
 ```
 
 Requires **Node.js 18.17+** (uses built-in `node:crypto` and `fetch`, zero runtime dependencies).
@@ -22,13 +22,13 @@ Requires **Node.js 18.17+** (uses built-in `node:crypto` and `fetch`, zero runti
 ## Quickstart
 
 ```ts
-import { createToolsGarageServer } from "@tools-garage/server";
+import { createDimeStallServer } from "@dimestall/server";
 
-export const tgServer = createToolsGarageServer({
+export const dsServer = createDimeStallServer({
   clientId: "your-app-slug",
-  webhookSecret: process.env.TG_WEBHOOK_SECRET,
-  sellerApiKey: process.env.TG_SELLER_API_KEY, // optional, for Key Pool API
-  // issuer defaults to "https://toolsgarage.com"
+  webhookSecret: process.env.DS_WEBHOOK_SECRET,
+  sellerApiKey: process.env.DS_SELLER_API_KEY, // optional, for Key Pool API
+  // issuer defaults to "https://dimestall.com"
 });
 ```
 
@@ -36,13 +36,13 @@ export const tgServer = createToolsGarageServer({
 
 ```ts
 // Fast offline cryptographic verification (auto-caches JWKS & handles key rotation)
-const claims = await tgServer.verifyToken(req.headers.authorization!, {
+const claims = await dsServer.verifyToken(req.headers.authorization!, {
   expectedTokenUse: "access",
 });
-console.log(claims.sub, claims.tg_entitlement?.licensed);
+console.log(claims.sub, claims.ds_entitlement?.licensed);
 
 // Real-time check (reflects instant 48-hour refunds)
-const entitlement = await tgServer.checkEntitlement(req.headers.authorization!);
+const entitlement = await dsServer.checkEntitlement(req.headers.authorization!);
 if (!entitlement.active) {
   throw new Error("No active license");
 }
@@ -51,14 +51,14 @@ if (!entitlement.active) {
 ### 2. Dynamic Fulfillment & Refund Webhooks
 
 ```ts
-import type { FulfillmentKeyResponse } from "@tools-garage/server";
+import type { FulfillmentKeyResponse } from "@dimestall/server";
 
 export async function POST(req: Request) {
   const rawBody = await req.text();
-  const sig = req.headers.get("x-toolsgarage-signature") ?? undefined;
+  const sig = req.headers.get("x-dimestall-signature") ?? undefined;
 
   // Verifies HMAC-SHA256 with timingSafeEqual + 5-minute replay guard
-  const event = tgServer.verifyWebhook(rawBody, sig);
+  const event = dsServer.verifyWebhook(rawBody, sig);
 
   if (event.type === "purchase.provision_key") {
     if (event.dryRun) {
@@ -88,13 +88,13 @@ export async function POST(req: Request) {
 }
 ```
 
-> Using separate secrets for OAuth webhooks and Dynamic Fulfillment webhooks? Pass an override: `tgServer.verifyWebhook(rawBody, sig, { secret: process.env.TG_FULFILLMENT_SECRET })`.
+> Using separate secrets for OAuth webhooks and Dynamic Fulfillment webhooks? Pass an override: `dsServer.verifyWebhook(rawBody, sig, { secret: process.env.DS_FULFILLMENT_SECRET })`.
 
 ### 3. Verify Managed License Keys
 
 ```ts
-const check = await tgServer.verifyLicenseKey({
-  licenseKey: "TG-ABCD-1234-EFGH-5678",
+const check = await dsServer.verifyLicenseKey({
+  licenseKey: "DS-ABCD-1234-EFGH-5678",
   deviceId: "device-uuid-1",
 });
 
@@ -107,19 +107,19 @@ if (!check.valid) {
 
 ```ts
 // Upload up to 5,000 pre-generated keys
-const upload = await tgServer.uploadKeyPool({
+const upload = await dsServer.uploadKeyPool({
   batchLabel: "release-v2.0",
   keys: ["MYAPP-PRO-0001", "MYAPP-PRO-0002", "MYAPP-PRO-0003"],
 });
 console.log("Imported:", upload.importedCount, "Available:", upload.summary.availableCount);
 
 // Inspect current stock
-const pool = await tgServer.listKeyPool({ status: "available" });
+const pool = await dsServer.listKeyPool({ status: "available" });
 
 // Pull 48-hour refunded keys CSV to revoke in your own system
-const refundedCsv = await tgServer.exportRefundedKeysCsv();
+const refundedCsv = await dsServer.exportRefundedKeysCsv();
 ```
 
 ## License
 
-MIT © Tools Garage
+MIT © DimeStall

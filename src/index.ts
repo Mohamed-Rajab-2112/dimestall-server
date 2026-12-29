@@ -9,7 +9,7 @@ export interface PublicRsaJwk {
   e: string;
 }
 
-export interface VerifiedToolsGarageClaims {
+export interface VerifiedDimeStallClaims {
   iss: string;
   sub: string;
   aud: string;
@@ -25,7 +25,7 @@ export interface VerifiedToolsGarageClaims {
   picture?: string | null;
   email?: string;
   email_verified?: boolean;
-  tg_entitlement?: {
+  ds_entitlement?: {
     licensed: boolean;
     tool_slug: string;
     license_type: "personal" | "commercial" | "source_included" | null;
@@ -46,7 +46,7 @@ export interface ServerEntitlementCheck {
   entitlementToken: string | null;
 }
 
-export interface ToolsGarageProvisionKeyWebhookEvent {
+export interface DimeStallProvisionKeyWebhookEvent {
   id: string;
   event: "purchase.provision_key";
   type: "purchase.provision_key";
@@ -64,7 +64,7 @@ export interface ToolsGarageProvisionKeyWebhookEvent {
   createdAt: string;
 }
 
-export interface ToolsGarageLifecycleWebhookEvent<
+export interface DimeStallLifecycleWebhookEvent<
   TData extends Record<string, unknown> = Record<string, unknown>,
 > {
   id: string;
@@ -73,11 +73,11 @@ export interface ToolsGarageLifecycleWebhookEvent<
   data: TData;
 }
 
-export type ToolsGarageWebhookEvent<
+export type DimeStallWebhookEvent<
   TData extends Record<string, unknown> = Record<string, unknown>,
-> = ToolsGarageProvisionKeyWebhookEvent | ToolsGarageLifecycleWebhookEvent<TData>;
+> = DimeStallProvisionKeyWebhookEvent | DimeStallLifecycleWebhookEvent<TData>;
 
-/** Response payload expected by Tools Garage for `purchase.provision_key` webhooks. */
+/** Response payload expected by DimeStall for `purchase.provision_key` webhooks. */
 export interface FulfillmentKeyResponse {
   /** Required license key (4-256 characters, no whitespace/control characters). */
   licenseKey: string;
@@ -140,16 +140,16 @@ export interface UploadKeyPoolResult {
   summary: KeyPoolSummary;
 }
 
-export interface ToolsGarageServerConfig {
-  /** Your app's Tools Garage client ID (slug). */
+export interface DimeStallServerConfig {
+  /** Your app's DimeStall client ID (slug). */
   clientId: string;
   /** Optional confidential client secret (for server-side code/refresh exchanges). */
   clientSecret?: string;
   /** Optional webhook signing secret (whsec_...) for verifyWebhook(). */
   webhookSecret?: string;
-  /** Optional Seller API key (tg_sk_...) for Seller Key Pool CI/CD operations. */
+  /** Optional Seller API key (ds_sk_...) for Seller Key Pool CI/CD operations. */
   sellerApiKey?: string;
-  /** Tools Garage issuer origin (default: "https://toolsgarage.com"). */
+  /** DimeStall issuer origin (default: "https://dimestall.com"). */
   issuer?: string;
   /** JWKS cache TTL in milliseconds (default: 10 minutes). */
   jwksCacheTtlMs?: number;
@@ -157,17 +157,17 @@ export interface ToolsGarageServerConfig {
   fetch?: typeof fetch;
 }
 
-export class ToolsGarageServerError extends Error {
+export class DimeStallServerError extends Error {
   constructor(
     public readonly code: string,
     message?: string
   ) {
     super(message || code);
-    this.name = "ToolsGarageServerError";
+    this.name = "DimeStallServerError";
   }
 }
 
-export class ToolsGarageServerClient {
+export class DimeStallServerClient {
   readonly clientId: string;
   readonly issuer: string;
   private readonly clientSecret?: string;
@@ -183,9 +183,9 @@ export class ToolsGarageServerClient {
   } | null = null;
   private jwksInFlight: Promise<void> | null = null;
 
-  constructor(config: ToolsGarageServerConfig) {
+  constructor(config: DimeStallServerConfig) {
     this.clientId = config.clientId.trim().toLowerCase();
-    this.issuer = (config.issuer || "https://toolsgarage.com").replace(
+    this.issuer = (config.issuer || "https://dimestall.com").replace(
       /\/+$/,
       ""
     );
@@ -204,7 +204,7 @@ export class ToolsGarageServerClient {
         headers: { Accept: "application/json" },
       });
       if (!res.ok) {
-        throw new ToolsGarageServerError(
+        throw new DimeStallServerError(
           "JWKS_FETCH_FAILED",
           `Failed to fetch JWKS (${res.status}).`
         );
@@ -226,7 +226,7 @@ export class ToolsGarageServerClient {
       }
 
       if (allKeys.length === 0) {
-        throw new ToolsGarageServerError(
+        throw new DimeStallServerError(
           "JWKS_EMPTY",
           "No valid RSA public keys found in JWKS."
         );
@@ -263,7 +263,7 @@ export class ToolsGarageServerClient {
   }
 
   /**
-   * Cryptographically verifies an RS256 Tools Garage Access Token or ID Token
+   * Cryptographically verifies an RS256 DimeStall Access Token or ID Token
    * locally using cached JWKS public keys.
    */
   async verifyToken(
@@ -273,29 +273,29 @@ export class ToolsGarageServerClient {
       expectedNonce?: string;
       clockToleranceSec?: number;
     }
-  ): Promise<VerifiedToolsGarageClaims> {
+  ): Promise<VerifiedDimeStallClaims> {
     const clean = jwt.startsWith("Bearer ") ? jwt.slice(7).trim() : jwt.trim();
     const parts = clean.split(".");
     if (parts.length !== 3) {
-      throw new ToolsGarageServerError("INVALID_JWT_FORMAT");
+      throw new DimeStallServerError("INVALID_JWT_FORMAT");
     }
 
     const [encodedHeader, encodedPayload, encodedSig] = parts;
     let header: { alg?: string; kid?: string };
-    let payload: VerifiedToolsGarageClaims;
+    let payload: VerifiedDimeStallClaims;
     try {
       header = JSON.parse(
         Buffer.from(encodedHeader, "base64url").toString("utf-8")
       ) as { alg?: string; kid?: string };
       payload = JSON.parse(
         Buffer.from(encodedPayload, "base64url").toString("utf-8")
-      ) as VerifiedToolsGarageClaims;
+      ) as VerifiedDimeStallClaims;
     } catch {
-      throw new ToolsGarageServerError("INVALID_JWT_ENCODING");
+      throw new DimeStallServerError("INVALID_JWT_ENCODING");
     }
 
     if (header.alg !== "RS256") {
-      throw new ToolsGarageServerError("UNSUPPORTED_JWT_ALG");
+      throw new DimeStallServerError("UNSUPPORTED_JWT_ALG");
     }
 
     const candidates = await this.resolveCandidateKeys(header.kid);
@@ -314,25 +314,25 @@ export class ToolsGarageServerClient {
     });
 
     if (!validSig) {
-      throw new ToolsGarageServerError("INVALID_JWT_SIGNATURE");
+      throw new DimeStallServerError("INVALID_JWT_SIGNATURE");
     }
 
     const nowSec = Math.floor(Date.now() / 1000);
     const tolerance = options?.clockToleranceSec ?? 30;
     if (typeof payload.exp !== "number" || payload.exp + tolerance < nowSec) {
-      throw new ToolsGarageServerError("TOKEN_EXPIRED");
+      throw new DimeStallServerError("TOKEN_EXPIRED");
     }
     if (typeof payload.iat === "number" && payload.iat - tolerance > nowSec) {
-      throw new ToolsGarageServerError("TOKEN_NOT_YET_VALID");
+      throw new DimeStallServerError("TOKEN_NOT_YET_VALID");
     }
     if (payload.iss !== this.issuer) {
-      throw new ToolsGarageServerError(
+      throw new DimeStallServerError(
         "INVALID_ISSUER",
         `Expected issuer ${this.issuer}, got ${payload.iss}.`
       );
     }
     if (payload.aud !== this.clientId) {
-      throw new ToolsGarageServerError(
+      throw new DimeStallServerError(
         "INVALID_AUDIENCE",
         `Expected audience ${this.clientId}, got ${payload.aud}.`
       );
@@ -341,10 +341,10 @@ export class ToolsGarageServerClient {
       options?.expectedTokenUse &&
       payload.token_use !== options.expectedTokenUse
     ) {
-      throw new ToolsGarageServerError("INVALID_TOKEN_USE");
+      throw new DimeStallServerError("INVALID_TOKEN_USE");
     }
     if (options?.expectedNonce && payload.nonce !== options.expectedNonce) {
-      throw new ToolsGarageServerError("INVALID_NONCE");
+      throw new DimeStallServerError("INVALID_NONCE");
     }
 
     return payload;
@@ -369,7 +369,7 @@ export class ToolsGarageServerClient {
     });
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) {
-      throw new ToolsGarageServerError(
+      throw new DimeStallServerError(
         String(data.error || "TOKEN_EXCHANGE_FAILED")
       );
     }
@@ -389,7 +389,7 @@ export class ToolsGarageServerClient {
     });
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) {
-      throw new ToolsGarageServerError(
+      throw new DimeStallServerError(
         String(data.error || "TOKEN_REFRESH_FAILED")
       );
     }
@@ -405,7 +405,7 @@ export class ToolsGarageServerClient {
     });
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) {
-      throw new ToolsGarageServerError(
+      throw new DimeStallServerError(
         String(data.error || "ENTITLEMENT_CHECK_FAILED")
       );
     }
@@ -421,7 +421,7 @@ export class ToolsGarageServerClient {
   }
 
   /**
-   * Verifies a Tools Garage Managed License Key (`tg_managed`) and activates a
+   * Verifies a DimeStall Managed License Key (`ds_managed`) and activates a
    * device slot if within the app's configured device limit.
    */
   async verifyLicenseKey(params: {
@@ -443,7 +443,7 @@ export class ToolsGarageServerClient {
       .json()
       .catch(() => ({}))) as Partial<LicenseVerifyResult>;
     if (typeof data.valid !== "boolean") {
-      throw new ToolsGarageServerError(
+      throw new DimeStallServerError(
         "LICENSE_VERIFY_FAILED",
         `License verification failed (${res.status}).`
       );
@@ -465,9 +465,9 @@ export class ToolsGarageServerClient {
   private requireSellerApiKey(override?: string): string {
     const key = override?.trim() || this.sellerApiKey;
     if (!key) {
-      throw new ToolsGarageServerError(
+      throw new DimeStallServerError(
         "SELLER_API_KEY_NOT_CONFIGURED",
-        "Pass sellerApiKey (tg_sk_...) to createToolsGarageServer() or the method options."
+        "Pass sellerApiKey (ds_sk_...) to createDimeStallServer() or the method options."
       );
     }
     return key;
@@ -475,7 +475,7 @@ export class ToolsGarageServerClient {
 
   /**
    * Uploads up to 5,000 pre-generated license keys into your encrypted Seller Key Pool.
-   * Requires a Seller API key (`tg_sk_...`) with `keys:write` scope.
+   * Requires a Seller API key (`ds_sk_...`) with `keys:write` scope.
    */
   async uploadKeyPool(params: {
     keys: string[] | string;
@@ -506,7 +506,7 @@ export class ToolsGarageServerClient {
 
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) {
-      throw new ToolsGarageServerError(
+      throw new DimeStallServerError(
         String(data.error || "KEY_POOL_UPLOAD_FAILED"),
         `Key pool upload failed (${res.status}).`
       );
@@ -516,7 +516,7 @@ export class ToolsGarageServerClient {
 
   /**
    * Lists stock summary and masked keys in your Seller Key Pool.
-   * Requires a Seller API key (`tg_sk_...`) with `keys:read` scope.
+   * Requires a Seller API key (`ds_sk_...`) with `keys:read` scope.
    */
   async listKeyPool(params?: {
     status?: KeyPoolItemStatus | "all";
@@ -538,7 +538,7 @@ export class ToolsGarageServerClient {
 
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) {
-      throw new ToolsGarageServerError(
+      throw new DimeStallServerError(
         String(data.error || "KEY_POOL_LIST_FAILED"),
         `Key pool list failed (${res.status}).`
       );
@@ -566,7 +566,7 @@ export class ToolsGarageServerClient {
 
     const text = await res.text();
     if (!res.ok) {
-      throw new ToolsGarageServerError(
+      throw new DimeStallServerError(
         "REFUNDED_KEYS_EXPORT_FAILED",
         `Refunded keys CSV export failed (${res.status}).`
       );
@@ -575,7 +575,7 @@ export class ToolsGarageServerClient {
   }
 
   /**
-   * Verifies `X-ToolsGarage-Signature` (`t=<ts>,v1=<hex>`) HMAC-SHA256 webhook signature
+   * Verifies `X-DimeStall-Signature` (`t=<ts>,v1=<hex>`) HMAC-SHA256 webhook signature
    * with timing-safe comparison and replay-window enforcement.
    * Supports both standard lifecycle events (`purchase.completed`, `purchase.refunded`, `webhook.test`)
    * and Dynamic Fulfillment events (`purchase.provision_key`).
@@ -588,7 +588,7 @@ export class ToolsGarageServerClient {
     toleranceOrOptions:
       | number
       | { toleranceSec?: number; secret?: string } = 300
-  ): ToolsGarageWebhookEvent<TData> {
+  ): DimeStallWebhookEvent<TData> {
     const toleranceSec =
       typeof toleranceOrOptions === "number"
         ? toleranceOrOptions
@@ -599,13 +599,13 @@ export class ToolsGarageServerClient {
         : undefined) || this.webhookSecret;
 
     if (!secret) {
-      throw new ToolsGarageServerError(
+      throw new DimeStallServerError(
         "WEBHOOK_SECRET_NOT_CONFIGURED",
-        "Pass webhookSecret to createToolsGarageServer() or verifyWebhook(..., { secret })."
+        "Pass webhookSecret to createDimeStallServer() or verifyWebhook(..., { secret })."
       );
     }
     if (!signatureHeader) {
-      throw new ToolsGarageServerError("MISSING_WEBHOOK_SIGNATURE");
+      throw new DimeStallServerError("MISSING_WEBHOOK_SIGNATURE");
     }
 
     const parts = Object.fromEntries(
@@ -617,12 +617,12 @@ export class ToolsGarageServerClient {
     const ts = Number(parts.t);
     const providedSig = parts.v1;
     if (!Number.isFinite(ts) || !providedSig) {
-      throw new ToolsGarageServerError("MALFORMED_WEBHOOK_SIGNATURE");
+      throw new DimeStallServerError("MALFORMED_WEBHOOK_SIGNATURE");
     }
 
     const nowSec = Math.floor(Date.now() / 1000);
     if (Math.abs(nowSec - ts) > toleranceSec) {
-      throw new ToolsGarageServerError("WEBHOOK_TIMESTAMP_EXPIRED");
+      throw new DimeStallServerError("WEBHOOK_TIMESTAMP_EXPIRED");
     }
 
     const bodyText =
@@ -635,19 +635,19 @@ export class ToolsGarageServerClient {
     const a = Buffer.from(providedSig, "utf-8");
     const b = Buffer.from(expected, "utf-8");
     if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-      throw new ToolsGarageServerError("INVALID_WEBHOOK_SIGNATURE");
+      throw new DimeStallServerError("INVALID_WEBHOOK_SIGNATURE");
     }
 
     try {
-      return JSON.parse(bodyText) as ToolsGarageWebhookEvent<TData>;
+      return JSON.parse(bodyText) as DimeStallWebhookEvent<TData>;
     } catch {
-      throw new ToolsGarageServerError("INVALID_WEBHOOK_JSON");
+      throw new DimeStallServerError("INVALID_WEBHOOK_JSON");
     }
   }
 }
 
-export function createToolsGarageServer(
-  config: ToolsGarageServerConfig
-): ToolsGarageServerClient {
-  return new ToolsGarageServerClient(config);
+export function createDimeStallServer(
+  config: DimeStallServerConfig
+): DimeStallServerClient {
+  return new DimeStallServerClient(config);
 }
