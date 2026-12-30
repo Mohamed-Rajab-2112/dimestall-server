@@ -651,3 +651,17 @@ export function createDimeStallServer(
 ): DimeStallServerClient {
   return new DimeStallServerClient(config);
 }
+
+// Canonical single-word "Dimestall" server SDK aliases
+export type VerifiedDimestallClaims = VerifiedDimeStallClaims;
+export type DimestallProvisionKeyWebhookEvent = DimeStallProvisionKeyWebhookEvent;
+export type DimestallLifecycleWebhookEvent<
+  TData extends Record<string, unknown> = Record<string, unknown>,
+> = DimeStallLifecycleWebhookEvent<TData>;
+export type DimestallWebhookEvent<
+  TData extends Record<string, unknown> = Record<string, unknown>,
+> = DimeStallWebhookEvent<TData>;
+export type DimestallServerConfig = DimeStallServerConfig;
+export const DimestallServerError = DimeStallServerError;
+export const DimestallServerClient = DimeStallServerClient;
+export const createDimestallServer = createDimeStallServer;
