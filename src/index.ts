@@ -9,6 +9,9 @@ export interface PublicRsaJwk {
   e: string;
 }
 
+export type ServerOwnershipSource = "purchase" | "free_claim" | "creator";
+export type ServerPricingType = "free" | "paid";
+
 export interface VerifiedDimeStallClaims {
   iss: string;
   sub: string;
@@ -29,8 +32,12 @@ export interface VerifiedDimeStallClaims {
     licensed: boolean;
     tool_slug: string;
     license_type: "personal" | "commercial" | "source_included" | null;
-    ownership_source: "purchase" | "creator" | null;
+    ownership_source: ServerOwnershipSource | null;
     purchased_at: string | null;
+    pricing_type?: ServerPricingType;
+    price_cents?: number;
+    currency?: string;
+    purchase_url?: string | null;
   };
 }
 
@@ -40,10 +47,14 @@ export interface ServerEntitlementCheck {
   toolSlug: string;
   toolTitle: string;
   licenseType: "personal" | "commercial" | "source_included" | null;
-  ownershipSource: "purchase" | "creator" | null;
+  ownershipSource: ServerOwnershipSource | null;
   purchasedAt: string | null;
   checkedAt: string;
   entitlementToken: string | null;
+  pricingType?: ServerPricingType;
+  priceCents?: number;
+  currency?: string;
+  purchaseUrl?: string | null;
 }
 
 export interface DimeStallProvisionKeyWebhookEvent {

@@ -1,6 +1,6 @@
 {
   "name": "@dimestall/server",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Zero-dependency Node.js backend SDK for DimeStall: RS256 JWKS token verification, live entitlements, HMAC webhooks, dynamic key fulfillment, DS-managed license verification, and Seller Key Pool CI/CD.",
   "license": "MIT",
   "author": "DimeStall",

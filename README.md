@@ -41,8 +41,11 @@ const claims = await dsServer.verifyToken(req.headers.authorization!, {
 });
 console.log(claims.sub, claims.ds_entitlement?.licensed);
 
-// Real-time check (reflects instant 48-hour refunds)
+// Real-time check (reflects instant 48-hour refunds, free auto-claims & checkout URL)
 const entitlement = await dsServer.checkEntitlement(req.headers.authorization!);
+// entitlement.ownershipSource: "purchase" | "free_claim" | "creator" | null
+// entitlement.pricingType: "free" | "paid"
+// entitlement.purchaseUrl: "https://dimestall.com/checkout/<slug>" (when paid & unlicensed) | null
 if (!entitlement.active) {
   throw new Error("No active license");
 }
