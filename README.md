@@ -4,7 +4,7 @@ Zero-dependency Node.js backend SDK for **DimeStall**:
 
 - **Sign in with DimeStall (OIDC & Entitlements):** Offline RS256 JWT verification via cached JWKS (with automatic `kid` rotation refresh), live entitlement checks, OAuth code/refresh exchanges, and token revocation
 - **Managed License Keys:** Verify `DS-XXXX` license keys and activate device slots
-- **Seller Key Pool (CI/CD):** Upload pre-generated key batches, inspect stock counts, and export 48-hour refunded keys CSV using a Seller API Key (`ds_sk_...`)
+- **Creator Key Pool (CI/CD):** Upload pre-generated key batches, inspect stock counts, and export 48-hour refunded keys CSV using a Studio API Key (`ds_sk_...`)
 - **Dynamic Fulfillment Webhooks:** Timing-safe HMAC-SHA256 `X-DimeStall-Signature` verification with replay protection and discriminated-union TypeScript types for `purchase.provision_key`, `purchase.completed`, `purchase.refunded`, and `webhook.test`
 
 > **Optional by design:** Every feature also works over plain HTTP from any language (Python, Go, Rust, PHP, .NET, etc.). Full integration docs: https://dimestall.com/docs.
@@ -27,7 +27,7 @@ import { createDimeStallServer } from "@dimestall/server";
 export const dsServer = createDimeStallServer({
   clientId: "your-app-slug",
   webhookSecret: process.env.DS_WEBHOOK_SECRET,
-  sellerApiKey: process.env.DS_SELLER_API_KEY, // optional, for Key Pool API
+  creatorApiKey: process.env.DS_CREATOR_API_KEY, // optional, for Key Pool API
   // issuer defaults to "https://dimestall.com"
 });
 ```
@@ -106,7 +106,7 @@ if (!check.valid) {
 }
 ```
 
-### 4. Seller Key Pool CI/CD Automation
+### 4. Creator Key Pool CI/CD Automation
 
 ```ts
 // Upload up to 5,000 pre-generated keys

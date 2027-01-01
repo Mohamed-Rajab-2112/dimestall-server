@@ -158,8 +158,8 @@ export interface DimeStallServerConfig {
   clientSecret?: string;
   /** Optional webhook signing secret (whsec_...) for verifyWebhook(). */
   webhookSecret?: string;
-  /** Optional Seller API key (ds_sk_...) for Seller Key Pool CI/CD operations. */
-  sellerApiKey?: string;
+  /** Optional Studio API key (ds_sk_...) for Creator Key Pool CI/CD operations. */
+  creatorApiKey?: string;
   /** DimeStall issuer origin (default: "https://dimestall.com"). */
   issuer?: string;
   /** JWKS cache TTL in milliseconds (default: 10 minutes). */
@@ -183,7 +183,7 @@ export class DimeStallServerClient {
   readonly issuer: string;
   private readonly clientSecret?: string;
   private readonly webhookSecret?: string;
-  private readonly sellerApiKey?: string;
+  private readonly creatorApiKey?: string;
   private readonly jwksCacheTtlMs: number;
   private readonly fetchImpl: typeof fetch;
 
@@ -202,7 +202,7 @@ export class DimeStallServerClient {
     );
     this.clientSecret = config.clientSecret?.trim();
     this.webhookSecret = config.webhookSecret?.trim();
-    this.sellerApiKey = config.sellerApiKey?.trim();
+    this.creatorApiKey = config.creatorApiKey?.trim();
     this.jwksCacheTtlMs = config.jwksCacheTtlMs ?? 10 * 60 * 1000;
     this.fetchImpl = config.fetch ?? ((...args) => globalThis.fetch(...args));
   }
@@ -473,35 +473,35 @@ export class DimeStallServerClient {
     };
   }
 
-  private requireSellerApiKey(override?: string): string {
-    const key = override?.trim() || this.sellerApiKey;
+  private requireCreatorApiKey(override?: string): string {
+    const key = override?.trim() || this.creatorApiKey;
     if (!key) {
       throw new DimeStallServerError(
-        "SELLER_API_KEY_NOT_CONFIGURED",
-        "Pass sellerApiKey (ds_sk_...) to createDimeStallServer() or the method options."
+        "CREATOR_API_KEY_NOT_CONFIGURED",
+        "Pass creatorApiKey (ds_sk_...) to createDimeStallServer() or the method options."
       );
     }
     return key;
   }
 
   /**
-   * Uploads up to 5,000 pre-generated license keys into your encrypted Seller Key Pool.
-   * Requires a Seller API key (`ds_sk_...`) with `keys:write` scope.
+   * Uploads up to 5,000 pre-generated license keys into your encrypted Creator Key Pool.
+   * Requires a Studio API key (`ds_sk_...`) with `keys:write` scope.
    */
   async uploadKeyPool(params: {
     keys: string[] | string;
     batchLabel?: string;
     toolSlug?: string;
-    sellerApiKey?: string;
+    creatorApiKey?: string;
   }): Promise<UploadKeyPoolResult> {
-    const apiKey = this.requireSellerApiKey(params.sellerApiKey);
+    const apiKey = this.requireCreatorApiKey(params.creatorApiKey);
     const slug = (params.toolSlug || this.clientId).trim().toLowerCase();
     const keysText = Array.isArray(params.keys)
       ? params.keys.join("\n")
       : params.keys;
 
     const res = await this.fetchImpl(
-      `${this.issuer}/api/seller/tools/${encodeURIComponent(slug)}/keys/pool/upload`,
+      `${this.issuer}/api/creator/tools/${encodeURIComponent(slug)}/keys/pool/upload`,
       {
         method: "POST",
         headers: {
@@ -526,22 +526,22 @@ export class DimeStallServerClient {
   }
 
   /**
-   * Lists stock summary and masked keys in your Seller Key Pool.
-   * Requires a Seller API key (`ds_sk_...`) with `keys:read` scope.
+   * Lists stock summary and masked keys in your Creator Key Pool.
+   * Requires a Studio API key (`ds_sk_...`) with `keys:read` scope.
    */
   async listKeyPool(params?: {
     status?: KeyPoolItemStatus | "all";
     toolSlug?: string;
-    sellerApiKey?: string;
+    creatorApiKey?: string;
   }): Promise<{ summary: KeyPoolSummary; items: KeyPoolItem[] }> {
-    const apiKey = this.requireSellerApiKey(params?.sellerApiKey);
+    const apiKey = this.requireCreatorApiKey(params?.creatorApiKey);
     const slug = (params?.toolSlug || this.clientId).trim().toLowerCase();
     const qs = params?.status
       ? `?status=${encodeURIComponent(params.status)}`
       : "";
 
     const res = await this.fetchImpl(
-      `${this.issuer}/api/seller/tools/${encodeURIComponent(slug)}/keys/pool${qs}`,
+      `${this.issuer}/api/creator/tools/${encodeURIComponent(slug)}/keys/pool${qs}`,
       {
         headers: { Authorization: `Bearer ${apiKey}` },
       }
@@ -558,18 +558,18 @@ export class DimeStallServerClient {
   }
 
   /**
-   * Downloads all 48-hour refunded keys from your Seller Key Pool as CSV text
+   * Downloads all 48-hour refunded keys from your Creator Key Pool as CSV text
    * so your system can revoke them. Requires `keys:read` scope.
    */
   async exportRefundedKeysCsv(params?: {
     toolSlug?: string;
-    sellerApiKey?: string;
+    creatorApiKey?: string;
   }): Promise<string> {
-    const apiKey = this.requireSellerApiKey(params?.sellerApiKey);
+    const apiKey = this.requireCreatorApiKey(params?.creatorApiKey);
     const slug = (params?.toolSlug || this.clientId).trim().toLowerCase();
 
     const res = await this.fetchImpl(
-      `${this.issuer}/api/seller/tools/${encodeURIComponent(slug)}/keys/pool/refunded.csv`,
+      `${this.issuer}/api/creator/tools/${encodeURIComponent(slug)}/keys/pool/refunded.csv`,
       {
         headers: { Authorization: `Bearer ${apiKey}` },
       }
