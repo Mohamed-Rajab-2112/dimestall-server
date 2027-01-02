@@ -1,13 +1,13 @@
 # @dimestall/server
 
-Zero-dependency Node.js backend SDK for **DimeStall**:
+Zero-dependency Node.js backend SDK for **[Dimestall](https://dimestall.com)** — the one-time software marketplace (*buy software once, own it for life*):
 
-- **Sign in with DimeStall (OIDC & Entitlements):** Offline RS256 JWT verification via cached JWKS (with automatic `kid` rotation refresh), live entitlement checks, OAuth code/refresh exchanges, and token revocation
+- **Sign in with Dimestall (OIDC & Entitlements):** Offline RS256 JWT verification via cached JWKS (with automatic `kid` rotation refresh), live entitlement checks, OAuth code/refresh exchanges, and token revocation
 - **Managed License Keys:** Verify `DS-XXXX` license keys and activate device slots
 - **Creator Key Pool (CI/CD):** Upload pre-generated key batches, inspect stock counts, and export 48-hour refunded keys CSV using a Studio API Key (`ds_sk_...`)
 - **Dynamic Fulfillment Webhooks:** Timing-safe HMAC-SHA256 `X-DimeStall-Signature` verification with replay protection and discriminated-union TypeScript types for `purchase.provision_key`, `purchase.completed`, `purchase.refunded`, and `webhook.test`
 
-> **Optional by design:** Every feature also works over plain HTTP from any language (Python, Go, Rust, PHP, .NET, etc.). Full integration docs: https://dimestall.com/docs.
+> **Optional by design:** Every feature also works over plain HTTP from any language (Python, Go, Rust, PHP, .NET, etc.). Website: **[dimestall.com](https://dimestall.com)** · Full integration docs: **[dimestall.com/docs](https://dimestall.com/docs)**.
 >
 > **Want AI-assisted setup & local webhook testing?** Connect our optional, local, read-only MCP server (`npx -y @dimestall/mcp`) in Cursor, Claude Code, VS Code, Windsurf, or Antigravity — it generates tailored server/webhook code for your review and can dry-run signed HMAC webhooks against `localhost`. See https://dimestall.com/docs#setup-mode.
 
@@ -125,4 +125,4 @@ const refundedCsv = await dsServer.exportRefundedKeysCsv();
 
 ## License
 
-MIT © DimeStall
+MIT © [Dimestall](https://dimestall.com) — [Full Developer Docs](https://dimestall.com/docs)
